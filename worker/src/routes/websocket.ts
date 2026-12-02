@@ -239,7 +239,9 @@ function jwtSecret(c: WsContext): string {
 }
 
 wsRoutes.get('/clients/report', async (c) => {
-  const token = bearerToken(c) || String(c.req.query('token') || '').trim();
+  // 只接受 Authorization 头。查询参数会进入 Cloudflare 调用日志与各级代理日志，
+  // 等于把长期 Agent Token 落到日志里；旧版查询参数入口已移除。
+  const token = bearerToken(c);
 
   if (!token) {
     return c.json({ error: 'Missing token' }, 401);
@@ -300,7 +302,6 @@ wsRoutes.get('/clients/report', async (c) => {
   if (region) url.searchParams.set('region', region);
 
   const headers = new Headers(c.req.raw.headers);
-  // Preserve legacy query-token clients without sending credentials in a URL.
   headers.set('Authorization', `Bearer ${token}`);
   return stub.fetch(new Request(url.toString(), { method: 'GET', headers }));
 });

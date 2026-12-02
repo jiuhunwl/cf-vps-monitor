@@ -221,18 +221,19 @@ test('CFVM-004: an independently warmed Worker cache cannot authorize a revoked 
   await f.state.drain();
 });
 
-test('CFVM-004: query-token compatibility forwards real Bearer credentials and messages do not re-query identity', async () => {
+test('CFVM-004: query-token credentials are rejected while Bearer sessions do not re-query identity', async () => {
   const f = fixture();
   const { wsRoutes } = f.loader.load('worker/src/routes/websocket.ts');
-  const response = await wsRoutes.fetch(new Request(`https://panel.example.test/clients/report?token=${OLD}`, {
+  const rejected = await wsRoutes.fetch(new Request(`https://panel.example.test/clients/report?token=${OLD}`, {
     headers: { Upgrade: 'websocket' },
   }), f.env, { waitUntil: promise => f.state.state.waitUntil(promise) });
-  assert.equal(response.status, 101);
-  assert.equal(f.control.queries, 2);
+  assert.equal(rejected.status, 401, 'long-lived Agent tokens must never travel in a URL');
+  assert.equal(f.control.queries, 0);
+  assert.equal((await f.connect()).status, 101);
   const socket = f.pairs[0].server.ws;
   for (let i = 0; i < 3; i++) await f.object.webSocketMessage(socket, '{"type":"report","data":{"cpu":3}}');
   assert.equal(f.control.messages, 3);
-  assert.equal(f.control.queries, 2, 'no per-message identity RPC added');
+  assert.equal(f.control.queries, 1, 'no per-message identity RPC added');
   await f.state.drain();
 });
 

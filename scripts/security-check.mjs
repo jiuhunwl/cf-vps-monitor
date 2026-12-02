@@ -44,8 +44,15 @@ export function runSecurityChecks({ run = spawnSync, log = console.log } = {}) {
     timeout: 300000, maxBuffer: 16 * 1024 * 1024,
   });
   requireSuccessfulScan('govulncheck', go);
-  if (go.stdout.trim() !== 'No vulnerabilities found.') {
-    throw new Error(`govulncheck did not return a complete clean text scan:\n${go.stdout.trim().slice(0, 12000)}`);
+  // 新版 govulncheck 即使符号级扫描无漏洞，也会在结论后附带「模块里存在但未被调用」
+  // 的提示。只认符号级结论，同时拒绝任何实际发现，避免把提示误判为漏洞、
+  // 也避免把零退出码当成干净结果。
+  const goOutput = go.stdout.trim();
+  const hasCleanSymbolResult = /^No vulnerabilities found\.$/m.test(goOutput);
+  const hasFindings = /Vulnerability #\d+/.test(goOutput)
+    || /Your code is affected by [1-9]\d* vulnerabilit/i.test(goOutput);
+  if (!hasCleanSymbolResult || hasFindings) {
+    throw new Error(`govulncheck did not return a complete clean text scan:\n${goOutput.slice(0, 12000)}`);
   }
   log('govulncheck: no vulnerabilities found.');
   return 0;

@@ -246,6 +246,15 @@ function checkSecrets() {
   }
 }
 
+// 无论 wrangler 正常退出还是抛错，都先删掉临时密钥文件，避免中断后残留在磁盘。
+function runWranglerDeploy(args, options) {
+  try {
+    return runWrangler(args, options);
+  } finally {
+    if (hasDeploySecretsFile) rmSync(deploySecretsFile, { force: true });
+  }
+}
+
 function buildWranglerDeployArgs() {
   const args = [...deployCommand, '--config', deployConfig, ...wranglerDeployArgs];
   // 名字来自 CF_WORKER_NAME 时要显式传给 wrangler，否则它会用配置里的默认名。
@@ -261,8 +270,7 @@ const hasDeploySecretsFile = writeDeploySecretsFile();
 
 if (isDryRun) {
   const args = buildWranglerDeployArgs();
-  const deploy = runWrangler(args, { stdio: 'inherit' });
-  if (hasDeploySecretsFile) rmSync(deploySecretsFile, { force: true });
+  const deploy = runWranglerDeploy(args, { stdio: 'inherit' });
   process.exit(deploy.status ?? 1);
 }
 
@@ -275,6 +283,5 @@ probeSupabaseAuth();
 console.log('Deploying Worker. Initialize the database after deploy at /db-init.');
 
 const args = buildWranglerDeployArgs();
-const deploy = runWrangler(args, { stdio: 'inherit' });
-if (hasDeploySecretsFile) rmSync(deploySecretsFile, { force: true });
+const deploy = runWranglerDeploy(args, { stdio: 'inherit' });
 if (deploy.status !== 0) process.exit(deploy.status ?? 1);

@@ -17,5 +17,13 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     sourcemap: false,
+    rollupOptions: {
+      output: {
+        // 图表库只在详情/仪表盘用到，独立分包避免拖慢公开首页首屏。
+        manualChunks(id) {
+          if (id.includes('node_modules/recharts') || id.includes('node_modules/d3-')) return 'charts';
+        },
+      },
+    },
   },
 });

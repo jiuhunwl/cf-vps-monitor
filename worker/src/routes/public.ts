@@ -60,7 +60,7 @@ const PUBLIC_HISTORY_CACHE_MAX_ENTRIES = 256;
 const PUBLIC_METADATA_CACHE_MAX_ENTRIES = PUBLIC_HISTORY_CACHE_MAX_ENTRIES;
 const ADMIN_SESSION_EDGE_CACHE_SECONDS = 30;
 const LOGOUT_CLEAR_SITE_DATA_HEADER = '"cache"';
-const DUMMY_ADMIN_PASSWORD_HASH = 'pbkdf2_sha256$10000$AAAAAAAAAAAAAAAAAAAAAA==$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=';
+const DUMMY_ADMIN_PASSWORD_HASH = 'pbkdf2_sha256$600000$AAAAAAAAAAAAAAAAAAAAAA==$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=';
 const MAX_ADMIN_RECOVERY_KEY_LENGTH = 8192;
 const MAX_ADMIN_RECOVERY_USERNAME_BYTES = 64;
 const SITE_LOGO_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp']);
@@ -245,9 +245,14 @@ export function purgePublicMetadataEdgeCache(c: Context<{ Bindings: Bindings; Va
     '/api/nodes',
     '/api/public',
     '/api/task/ping',
-    '/api/websites',
   ];
-  const task = Promise.all(paths.map(path => caches.default.delete(publicMetadataPathCacheRequest(c, path)))).catch(() => []);
+  // /api/websites 的缓存键包含规范化后的 hours（24..72），只删基础路径会留下
+  // 带参数副本继续服务旧数据。
+  const websitePaths = Array.from({ length: 72 - 24 + 1 }, (_, index) => `/api/websites?hours=${24 + index}`);
+  const task = Promise.all([
+    ...paths.map(path => caches.default.delete(publicMetadataPathCacheRequest(c, path))),
+    ...websitePaths.map(path => caches.default.delete(publicMetadataPathCacheRequest(c, path))),
+  ]).catch(() => []);
   if (c.executionCtx?.waitUntil) c.executionCtx.waitUntil(task);
   else void task;
   return task;

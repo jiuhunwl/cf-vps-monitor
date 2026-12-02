@@ -499,6 +499,18 @@ func sha256FileHex(path string) (string, error) {
 	return hex.EncodeToString(hasher.Sum(nil)), nil
 }
 
+// upgradeChecksumsURL resolves where SHA256SUMS is fetched from.
+//
+// 启用 GitHub 加速前缀时，二进制走镜像，但校验清单必须回源 GitHub：
+// 镜像若能同时控制二进制和 SHA256SUMS，校验就退化为「自证清白」。
+// 无镜像时沿用管理员在 root argv 中显式指定的来源（自建镜像仍可用）。
+func upgradeChecksumsURL(options upgradeOptions, target, base string) string {
+	if options.ghProxy != "" {
+		base = defaultReleaseBase(options.repository, target)
+	}
+	return strings.TrimRight(base, "/") + "/SHA256SUMS"
+}
+
 // downloadAndVerify downloads the target asset into the install directory as a
 // sibling staging file, verifies SHA256SUMS, and marks it executable. The
 // staging file shares the target's directory so the later rename is atomic.
@@ -510,7 +522,7 @@ func downloadAndVerify(options upgradeOptions, target, releaseBase string) (stri
 	base = strings.TrimRight(base, "/")
 	asset := upgradeAssetName()
 	binaryURL := base + "/" + asset
-	sumsURL := base + "/SHA256SUMS"
+	sumsURL := upgradeChecksumsURL(options, target, base)
 
 	staging := filepath.Join(options.installDir, fmt.Sprintf("%s.new.%d", upgradeBinaryFilename(), os.Getpid()))
 	if err := downloadToFile(binaryURL, staging, options); err != nil {

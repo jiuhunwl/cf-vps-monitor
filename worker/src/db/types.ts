@@ -494,9 +494,10 @@ export interface AgentUpgradeCommand {
 }
 
 /** 下发到 policy 的升级命令。ghproxy 是面板侧显式选择的 GitHub 加速前缀：
- *  仅接受 https 源站前缀（RPC 与 Worker 双重校验），节点侧升级流程仍校验
- *  SHA256SUMS，镜像无法静默调包。release_base / proxy 依旧永不下发——
- *  下载来源的选择权归面板管理员显式输入，下载内容的完整性归节点校验。 */
+ *  仅接受 https 源站前缀（RPC 与 Worker 双重校验）。启用镜像时，节点只从镜像
+ *  下载二进制，SHA256SUMS 始终回源 GitHub，镜像无法同时替换两者静默调包。
+ *  release_base / proxy 依旧永不下发——下载来源的选择权归面板管理员显式输入，
+ *  下载内容的完整性归节点校验。 */
 export interface AgentUpgradeTask {
   id: string;
   target_version: string;

@@ -1,11 +1,13 @@
 const PASSWORD_ALGORITHM = 'pbkdf2_sha256';
-const PBKDF2_ITERATIONS = 10000;
+// OWASP 对 PBKDF2-HMAC-SHA256 的推荐值是 600,000 次。旧库里的低迭代哈希仍可验证，
+// 登录成功后会通过 needsPasswordRehash() 自动迁移到新强度。
+const PBKDF2_ITERATIONS = 600000;
 const MIN_ACCEPTED_PBKDF2_ITERATIONS = 10000;
 const SALT_BYTES = 16;
 const HASH_BYTES = 32;
 const LEGACY_SALT = 'cf-monitor-salt';
 const LEGACY_SHA256_HEX_RE = /^[a-f0-9]{64}$/i;
-const MIN_ADMIN_PASSWORD_LENGTH = 6;
+const MIN_ADMIN_PASSWORD_LENGTH = 10;
 
 type ParsedPasswordHash = {
   iterations: number;

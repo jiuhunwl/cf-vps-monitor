@@ -6,7 +6,11 @@ const root = new URL('../', import.meta.url);
 const packageJson = JSON.parse(await readFile(new URL('package.json', root), 'utf8'));
 const cleanNpm = { status: 0, stdout: JSON.stringify({ auditReportVersion: 2, vulnerabilities: {},
   metadata: { vulnerabilities: { info: 0, low: 0, moderate: 0, high: 0, critical: 0, total: 0 } } }), stderr: '' };
-const cleanGo = { status: 0, stdout: 'No vulnerabilities found.\n', stderr: '' };
+const cleanGo = { status: 0, stdout: '=== Symbol Results ===\n\nNo vulnerabilities found.\n\n'
+  + 'Your code is affected by 0 vulnerabilities.\n'
+  + 'This scan also found 1 vulnerability in packages you import and 19\n'
+  + 'vulnerabilities in modules you require, but your code doesn\'t appear to call\n'
+  + 'these vulnerabilities.\n', stderr: '' };
 const vulnerableNpm = { status: 1, stdout: JSON.stringify({ auditReportVersion: 2,
   vulnerabilities: { hono: { severity: 'high', via: ['GHSA-synthetic'] } },
   metadata: { vulnerabilities: { info: 0, low: 0, moderate: 0, high: 1, critical: 0, total: 1 } } }), stderr: '' };
